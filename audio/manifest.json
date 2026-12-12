@@ -1,0 +1,100 @@
+{
+ "clips": {
+  "yes|zh": {
+   "file": "yes_zh.mp3",
+   "text": "係"
+  },
+  "yes|en": {
+   "file": "yes_en.mp3",
+   "text": "Yes"
+  },
+  "no|zh": {
+   "file": "no_zh.mp3",
+   "text": "唔係"
+  },
+  "no|en": {
+   "file": "no_en.mp3",
+   "text": "No"
+  },
+  "sob|zh": {
+   "file": "sob_zh.mp3",
+   "text": "我呼吸唔係好舒服"
+  },
+  "sob|en": {
+   "file": "sob_en.mp3",
+   "text": "I can't breathe comfortably"
+  },
+  "suction|zh": {
+   "file": "suction_zh.mp3",
+   "text": "唔該幫我抽痰"
+  },
+  "suction|en": {
+   "file": "suction_en.mp3",
+   "text": "Please suction me"
+  },
+  "pain|zh": {
+   "file": "pain_zh.mp3",
+   "text": "我痛"
+  },
+  "pain|en": {
+   "file": "pain_en.mp3",
+   "text": "I'm in pain"
+  },
+  "drymouth|zh": {
+   "file": "drymouth_zh.mp3",
+   "text": "我口乾"
+  },
+  "drymouth|en": {
+   "file": "drymouth_en.mp3",
+   "text": "My mouth is dry"
+  },
+  "head|zh": {
+   "file": "head_zh.mp3",
+   "text": "唔該幫我調整下個頭嘅位置"
+  },
+  "head|en": {
+   "file": "head_en.mp3",
+   "text": "Please reposition my head"
+  },
+  "mask|zh": {
+   "file": "mask_zh.mp3",
+   "text": "唔該幫我檢查下個呼吸面罩"
+  },
+  "mask|en": {
+   "file": "mask_en.mp3",
+   "text": "Please check my breathing mask"
+  },
+  "change|zh": {
+   "file": "change_zh.mp3",
+   "text": "唔該幫我換片"
+  },
+  "change|en": {
+   "file": "change_en.mp3",
+   "text": "Please change my pad"
+  },
+  "family|zh": {
+   "file": "family_zh.mp3",
+   "text": "唔該幫我打電話畀屋企人"
+  },
+  "family|en": {
+   "file": "family_en.mp3",
+   "text": "Please call my family"
+  },
+  "nurse|zh": {
+   "file": "nurse_zh.mp3",
+   "text": "唔該叫護士"
+  },
+  "nurse|en": {
+   "file": "nurse_en.mp3",
+   "text": "Please call the nurse"
+  },
+  "thanks|zh": {
+   "file": "thanks_zh.mp3",
+   "text": "多謝你"
+  },
+  "thanks|en": {
+   "file": "thanks_en.mp3",
+   "text": "Thank you"
+  }
+ }
+}
