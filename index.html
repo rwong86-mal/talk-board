@@ -15,7 +15,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Noto Sans HK","PingFang HK","Microsoft JhengHei",system-ui,sans-serif;overflow:hidden}
 button{font:inherit;color:inherit;cursor:pointer;border:0}
-#app{display:grid;grid-template-rows:auto auto 1fr;height:100%;padding:10px;gap:10px}
+#app{display:grid;grid-template-rows:auto 1fr;height:100%;padding:10px;gap:10px}
 #top{display:flex;gap:10px;align-items:center}
 #title{font-size:20px;font-weight:700;color:var(--deep);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lang{display:flex;background:var(--deep);border-radius:14px;padding:4px;gap:4px}
@@ -29,10 +29,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 #tabs button span{display:block;font-size:calc(14px*var(--fs));opacity:.75}
 #tabs button.on{background:var(--deep);color:#fff;border-color:var(--deep)}
 #main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.32fr);gap:10px;min-height:0}
-#grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:10px;min-height:0}
+#grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:10px;min-height:0}
 #side{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:10px;min-height:0}
 .ph{background:var(--card);border:3px solid var(--line);border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6px;line-height:1.1;min-height:0;overflow:hidden;position:relative}
-.ph b{font-size:calc(clamp(26px,4.6vw,56px)*var(--fs));font-weight:800}
+.ph b{font-size:calc(clamp(28px,5vw,64px)*var(--fs));font-weight:800}
 .ph span{font-size:calc(clamp(15px,2vw,26px)*var(--fs));margin-top:6px;opacity:.8}
 .ph.urgent{border-color:var(--urgent);background:#fdecea}
 .ph.urgent b{color:var(--urgent)}
@@ -62,7 +62,7 @@ body.scanning #scanCatch{display:block}
 #prog i{display:block;height:100%;width:0;background:#2e9e6b}
 #msg{font-size:14px;margin-top:8px;white-space:pre-wrap}
 #holdHint{font-size:12px;opacity:.6;white-space:nowrap}
-@media (max-width:760px){#tabs{grid-template-columns:repeat(3,minmax(0,1fr))}#main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}#side{grid-template-rows:none;grid-template-columns:repeat(3,minmax(0,1fr));height:110px}#grid{grid-template-columns:repeat(2,minmax(0,1fr))}#title{display:none}}
+@media (orientation:portrait){#grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}}@media (max-width:700px){#title{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -76,11 +76,7 @@ body.scanning #scanCatch{display:block}
     <button class="icon" id="scanBtn">掃描 Scan</button>
     <button class="icon" id="gear" title="Hold for 2 seconds">⚙</button>
   </div>
-  <div id="tabs"></div>
-  <div id="main">
-    <div id="grid"></div>
-    <div id="side"></div>
-  </div>
+  <div id="grid"></div>
 </div>
 <div id="scanCatch"></div>
 
@@ -105,69 +101,24 @@ body.scanning #scanCatch{display:block}
 
 <script>
 {
-const SIDE=[
+const ITEMS=[
  {id:'yes',cls:'yes',zh:'係',en:'Yes',zs:'係',es:'Yes'},
  {id:'no',cls:'no',zh:'唔係',en:'No',zs:'唔係',es:'No'},
- {id:'nurse',cls:'nurse',zh:'叫護士',en:'Nurse',zs:'唔該叫護士',es:'Please call the nurse'}
+ {id:'sob',zh:'透唔到氣',en:'Breathless',zs:'我透唔到氣',es:"I'm short of breath",u:1},
+ {id:'suction',zh:'抽痰',en:'Suction',zs:'唔該幫我抽痰',es:'Please suction me',u:1},
+ {id:'pain',zh:'痛',en:'Pain',zs:'我痛',es:"I'm in pain",u:1},
+ {id:'drymouth',zh:'口乾',en:'Dry mouth',zs:'我口乾',es:'My mouth is dry'},
+ {id:'hot',zh:'熱',en:'Hot',zs:'我好熱',es:"I'm hot"},
+ {id:'cold',zh:'凍',en:'Cold',zs:'我好凍',es:"I'm cold"},
+ {id:'change',zh:'幫我換',en:'Help me change',zs:'唔該幫我換一換',es:'Please help me change'},
+ {id:'family',zh:'叫屋企人',en:'Call my family',zs:'唔該幫我打電話畀屋企人',es:'Please call my family'},
+ {id:'nurse',cls:'nurse',zh:'叫護士',en:'Nurse',zs:'唔該叫護士',es:'Please call the nurse'},
+ {id:'thanks',zh:'多謝',en:'Thank you',zs:'多謝你',es:'Thank you'}
 ];
-const TABS=[
- {zh:'基本',en:'Basics',items:[
-  {id:'wait',zh:'等一等',en:'Wait',zs:'等一等',es:'Please wait a moment'},
-  {id:'dunno',zh:'唔知',en:"Don't know",zs:'唔知',es:"I don't know"},
-  {id:'again',zh:'再講多次',en:'Say again',zs:'唔該再講多次',es:'Please say that again'},
-  {id:'please',zh:'唔該',en:'Please',zs:'唔該',es:'Please'},
-  {id:'thanks',zh:'多謝',en:'Thank you',zs:'多謝你',es:'Thank you'},
-  {id:'time',zh:'我想講嘢',en:'I want to say',zs:'我想講嘢,畀啲時間我',es:'I want to say something, please give me time'},
-  {id:'ok',zh:'我冇事',en:"I'm OK",zs:'我冇事',es:"I'm OK"},
-  {id:'doctor',zh:'醫生',en:'Doctor',zs:'我想見醫生',es:"I'd like to see the doctor"},
-  {id:'unwell',zh:'唔舒服',en:'Unwell',zs:'我唔舒服',es:"I don't feel well"}]},
- {zh:'呼吸',en:'Breathing',items:[
-  {id:'sob',zh:'透唔到氣',en:'Breathless',zs:'我透唔到氣',es:"I'm short of breath",u:1},
-  {id:'suction',zh:'抽痰',en:'Suction',zs:'唔該幫我抽下口水同痰',es:'Please suction me',u:1},
-  {id:'choke',zh:'哽親',en:'Choking',zs:'我哽親',es:"I'm choking",u:1},
-  {id:'maskon',zh:'戴面罩',en:'Mask on',zs:'幫我戴返個面罩',es:'Please put my mask back on'},
-  {id:'maskleak',zh:'面罩漏氣',en:'Mask leaking',zs:'個面罩太緊或者漏氣',es:'My mask is too tight or leaking'},
-  {id:'maskoff',zh:'除面罩',en:'Mask off',zs:'我想除咗個面罩一陣',es:"I'd like the mask off for a while"}]},
- {zh:'舒服',en:'Comfort',items:[
-  {id:'pain',zh:'痛',en:'Pain',zs:'我痛',es:"I'm in pain",u:1},
-  {id:'turn',zh:'轉身',en:'Turn me',zs:'唔該幫我轉身',es:'Please reposition me'},
-  {id:'situp',zh:'坐高啲',en:'Sit me up',zs:'扶我坐高啲',es:'Please sit me up'},
-  {id:'lower',zh:'放低啲',en:'Lower me',zs:'放低我啲',es:'Please lower me down'},
-  {id:'toilet',zh:'廁所',en:'Toilet',zs:'我想去廁所',es:'I need the toilet'},
-  {id:'drymouth',zh:'口乾',en:'Dry mouth',zs:'我口乾',es:'My mouth is dry'},
-  {id:'hot',zh:'熱',en:'Hot',zs:'我好熱',es:"I'm hot"},
-  {id:'cold',zh:'凍',en:'Cold',zs:'我好凍',es:"I'm cold"},
-  {id:'itch',zh:'痕',en:'Itchy',zs:'好痕,幫我抓下',es:"I'm itchy, please scratch for me"}]},
- {zh:'感受',en:'Feelings',items:[
-  {id:'tired',zh:'好攰',en:'Tired',zs:'我好攰,想休息',es:"I'm tired, I'd like to rest"},
-  {id:'scared',zh:'好驚',en:'Scared',zs:'我好驚',es:"I'm scared"},
-  {id:'quiet',zh:'靜一靜',en:'Quiet please',zs:'我想靜一靜',es:"I'd like some quiet"},
-  {id:'stay',zh:'陪下我',en:'Stay with me',zs:'陪下我',es:'Please stay with me'},
-  {id:'home',zh:'返屋企',en:'Go home',zs:'我想返屋企',es:'I want to go home'},
-  {id:'sleep',zh:'瞓唔着',en:"Can't sleep",zs:'我瞓唔着',es:"I can't sleep"},
-  {id:'lightoff',zh:'熄燈',en:'Lights off',zs:'唔該熄燈',es:'Lights off please'},
-  {id:'lighton',zh:'開燈',en:'Lights on',zs:'唔該開燈',es:'Lights on please'}]},
- {zh:'家人',en:'Family',items:[
-  {id:'love',zh:'愛你哋',en:'Love you',zs:'我好愛你哋',es:'I love you all'},
-  {id:'thankyou2',zh:'多謝你哋',en:'Thank you all',zs:'多謝你哋',es:'Thank you all'},
-  {id:'sorry',zh:'對唔住',en:'Sorry',zs:'對唔住',es:"I'm sorry"},
-  {id:'miss',zh:'掛住你',en:'Miss you',zs:'我好掛住你',es:'I miss you'},
-  {id:'rest',zh:'返去休息',en:'Go and rest',zs:'你哋返去休息啦',es:'Go home and rest'},
-  {id:'family',zh:'叫屋企人',en:'Call family',zs:'叫屋企人嚟',es:'Please call my family'},
-  {id:'visit',zh:'多謝探我',en:'Thanks for visiting',zs:'多謝大家今日嚟探我',es:'Thank you all for visiting me today'}]},
- {zh:'信仰',en:'Faith',items:[
-  {id:'pray',zh:'祈禱',en:'Pray',zs:'我哋一齊祈禱',es:"Let's pray together"},
-  {id:'bible',zh:'讀聖經',en:'Read Bible',zs:'讀聖經畀我聽',es:'Please read the Bible to me'},
-  {id:'hymn',zh:'唱詩歌',en:'Sing a hymn',zs:'唱首詩歌畀我聽',es:'Please sing me a hymn'},
-  {id:'bless',zh:'願主賜福',en:'God bless you',zs:'願主賜福畀你',es:'May the Lord bless you'},
-  {id:'praise',zh:'感謝主',en:'Thank the Lord',zs:'感謝主',es:'Thank the Lord'},
-  {id:'peace',zh:'心裏平安',en:'I have peace',zs:'我心裏好平安',es:'I have peace in my heart'},
-  {id:'amen',zh:'阿們',en:'Amen',zs:'阿們',es:'Amen'}]}
-];
-const ALL=[...SIDE,...TABS.flatMap(t=>t.items)];
+const ALL=ITEMS;
 
 const LS={get(k,d){try{const v=localStorage.getItem('tb_'+k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem('tb_'+k,v)}catch(e){}}};
-let lang=LS.get('lang','zh'),tab=+LS.get('tab',0),scanning=false,scanIdx=-1,scanTimer=null,audio=null,busy=false;
+let lang=LS.get('lang','zh'),scanning=false,scanIdx=-1,scanTimer=null,audio=null,busy=false;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -197,22 +148,18 @@ async function say(p,el){stopAll();document.querySelectorAll('.playing').forEach
 function btn(p,cls){const mine=saved.has(clipKey(p,'zh'))&&saved.has(clipKey(p,'en'));return `<button class="ph ${cls||''} ${p.cls||''} ${p.u?'urgent':''}" data-id="${esc(p.id)}"><i class="dot ${mine?'mine':''}"></i><b>${esc(p.zh)}</b><span>${esc(p.en)}</span></button>`}
 function render(){
  document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===lang));
- $('#tabs').innerHTML=TABS.map((t,i)=>`<button class="${i===tab?'on':''}" data-t="${i}"><b>${esc(t.zh)}</b><span>${esc(t.en)}</span></button>`).join('');
- const items=TABS[tab].items.slice(0,9);
- $('#grid').innerHTML=items.map(p=>btn(p)).join('')+Array(Math.max(0,9-items.length)).fill('<div class="ph empty"></div>').join('');
- $('#side').innerHTML=SIDE.map(p=>btn(p)).join('');
+ $('#grid').innerHTML=ITEMS.map(p=>btn(p)).join('');
  $('#scanBtn').classList.toggle('on',scanning);
 }
 const find=id=>ALL.find(p=>p.id===id);
 document.addEventListener('click',e=>{
  if(scanning)return;
  const ph=e.target.closest('.ph[data-id]');if(ph){say(find(ph.dataset.id),ph);return}
- const t=e.target.closest('#tabs button');if(t){tab=+t.dataset.t;LS.set('tab',tab);render();return}
  const lb=e.target.closest('#lang button');if(lb){lang=lb.dataset.l;LS.set('lang',lang);render();return}
 });
 
 // ---------- scanning: highlights tabs then buttons; tap anywhere to choose ----------
-function scanItems(){return [...document.querySelectorAll('#side .ph'),...document.querySelectorAll('#grid .ph[data-id]'),...document.querySelectorAll('#tabs button')]}
+function scanItems(){return [...document.querySelectorAll('#grid .ph[data-id]')]}
 function scanStep(){const it=scanItems();document.querySelectorAll('.scan-hl').forEach(x=>x.classList.remove('scan-hl'));scanIdx=(scanIdx+1)%it.length;it[scanIdx].classList.add('scan-hl')}
 function startScan(){scanning=true;document.body.classList.add('scanning');render();scanIdx=-1;scanStep();clearInterval(scanTimer);scanTimer=setInterval(scanStep,+LS.get('speed','2')*1000)}
 function stopScan(){scanning=false;document.body.classList.remove('scanning');clearInterval(scanTimer);document.querySelectorAll('.scan-hl').forEach(x=>x.classList.remove('scan-hl'));render()}
@@ -222,8 +169,7 @@ $('#scanCatch').addEventListener('pointerdown',async e=>{e.preventDefault();cons
  // tap in top-right corner (scan button area) stops scanning
  const r=$('#scanBtn').getBoundingClientRect();if(e.clientX>=r.left-10&&e.clientY<=r.bottom+10&&e.clientX<=r.right+10){stopScan();return}
  const it=scanItems()[scanIdx];if(!it)return;clearInterval(scanTimer);
- if(it.dataset.t!==undefined){tab=+it.dataset.t;LS.set('tab',tab);render();scanIdx=-1;scanStep()}
- else{const el=document.querySelector(`.ph[data-id="${it.dataset.id}"]`);el&&el.classList.add('scan-hl');await say(find(it.dataset.id),el);scanIdx=-1;scanStep()}
+{const el=document.querySelector(`.ph[data-id="${it.dataset.id}"]`);el&&el.classList.add('scan-hl');await say(find(it.dataset.id),el);scanIdx=-1;scanStep()}
  scanTimer=setInterval(scanStep,+LS.get('speed','2')*1000)});
 
 // ---------- settings (hold gear 2 s so it can't open by accident) ----------
