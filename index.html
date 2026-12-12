@@ -33,6 +33,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 #side{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:10px;min-height:0}
 .ph{background:var(--card);border:3px solid var(--line);border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6px;line-height:1.1;min-height:0;overflow:hidden;position:relative}
 .ph b{font-size:calc(clamp(28px,5vw,64px)*var(--fs));font-weight:800}
+.ph b.long{font-size:calc(clamp(24px,4vw,52px)*var(--fs));white-space:nowrap}
 .ph span{font-size:calc(clamp(15px,2vw,26px)*var(--fs));margin-top:6px;opacity:.8}
 .ph.urgent{border-color:var(--urgent);background:#fdecea}
 .ph.urgent b{color:var(--urgent)}
@@ -104,13 +105,13 @@ body.scanning #scanCatch{display:block}
 const ITEMS=[
  {id:'yes',cls:'yes',zh:'係',en:'Yes',zs:'係',es:'Yes'},
  {id:'no',cls:'no',zh:'唔係',en:'No',zs:'唔係',es:'No'},
- {id:'sob',zh:'透唔到氣',en:'Breathless',zs:'我透唔到氣',es:"I'm short of breath",u:1},
+ {id:'sob',zh:'呼吸唔舒服',en:"Can't breathe well",zs:'我呼吸唔係好舒服',es:"I can't breathe comfortably",u:1},
  {id:'suction',zh:'抽痰',en:'Suction',zs:'唔該幫我抽痰',es:'Please suction me',u:1},
  {id:'pain',zh:'痛',en:'Pain',zs:'我痛',es:"I'm in pain",u:1},
  {id:'drymouth',zh:'口乾',en:'Dry mouth',zs:'我口乾',es:'My mouth is dry'},
- {id:'hot',zh:'熱',en:'Hot',zs:'我好熱',es:"I'm hot"},
- {id:'cold',zh:'凍',en:'Cold',zs:'我好凍',es:"I'm cold"},
- {id:'change',zh:'幫我換',en:'Help me change',zs:'唔該幫我換一換',es:'Please help me change'},
+ {id:'head',zh:'調整頭位',en:'Reposition my head',zs:'唔該幫我調整下個頭嘅位置',es:'Please reposition my head'},
+ {id:'mask',zh:'檢查面罩',en:'Check my mask',zs:'唔該幫我檢查下個呼吸面罩',es:'Please check my breathing mask'},
+ {id:'change',zh:'換片',en:'Change my pad',zs:'唔該幫我換片',es:'Please change my pad'},
  {id:'family',zh:'叫屋企人',en:'Call my family',zs:'唔該幫我打電話畀屋企人',es:'Please call my family'},
  {id:'nurse',cls:'nurse',zh:'叫護士',en:'Nurse',zs:'唔該叫護士',es:'Please call the nurse'},
  {id:'thanks',zh:'多謝',en:'Thank you',zs:'多謝你',es:'Thank you'}
@@ -145,7 +146,7 @@ async function say(p,el){stopAll();document.querySelectorAll('.playing').forEach
  if(el)el.classList.remove('playing')}
 
 // ---------- render ----------
-function btn(p,cls){const mine=saved.has(clipKey(p,'zh'))&&saved.has(clipKey(p,'en'));return `<button class="ph ${cls||''} ${p.cls||''} ${p.u?'urgent':''}" data-id="${esc(p.id)}"><i class="dot ${mine?'mine':''}"></i><b>${esc(p.zh)}</b><span>${esc(p.en)}</span></button>`}
+function btn(p,cls){const mine=saved.has(clipKey(p,'zh'))&&saved.has(clipKey(p,'en'));return `<button class="ph ${cls||''} ${p.cls||''} ${p.u?'urgent':''}" data-id="${esc(p.id)}"><i class="dot ${mine?'mine':''}"></i><b${p.zh.length>4?' class="long"':''}>${esc(p.zh)}</b><span>${esc(p.en)}</span></button>`}
 function render(){
  document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===lang));
  $('#grid').innerHTML=ITEMS.map(p=>btn(p)).join('');
