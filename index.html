@@ -88,7 +88,7 @@ body.scanning #scanCatch{display:block}
   <label for="v">Voice ID</label><input id="v" autocomplete="off" placeholder="e.g. 21m00Tcm4TlvDq8ikWAM">
   <label for="m">Model</label>
   <select id="m"><option value="eleven_v4">Eleven v4 (best for Cantonese)</option><option value="eleven_v4_turbo">Eleven v4 Turbo</option><option value="eleven_v3">Eleven v3</option></select>
-  <div class="row"><button id="gen">Make all sounds 製作全部聲音</button><button class="ghost" id="test">Test one</button><button class="ghost" id="clear">Delete saved sounds</button></div>
+  <div class="row"><button id="gen">Make all sounds 製作全部聲音</button><button class="ghost" id="test">Test one</button><button class="ghost" id="clear">Delete saved sounds</button><button class="ghost" id="exp">Export sounds</button></div>
   <div id="prog"><i></i></div>
   <div id="msg"></div>
   <h3>Display 顯示</h3>
@@ -96,7 +96,7 @@ body.scanning #scanCatch{display:block}
   <select id="fs"><option value="0.85">Smaller</option><option value="1">Normal</option><option value="1.15">Larger</option><option value="1.3">Largest</option></select>
   <label for="sp">Scan speed (seconds per button)</label>
   <select id="sp"><option>1</option><option>1.5</option><option>2</option><option>2.5</option><option>3</option><option>4</option></select>
-  <p style="margin-top:12px">Green dot on a button = his voice saved. Grey = phone's built-in voice for now.</p>
+  <p style="margin-top:12px">Green dot on a button = his voice. Grey = the device's built-in voice for now.</p>
   <div class="row"><button id="close">Done 完成</button></div>
 </div></div>
 
@@ -136,17 +136,25 @@ let saved=new Set();
 async function refreshSaved(){saved=new Set(await allKeys());render()}
 
 // ---------- speaking ----------
-function stopAll(){try{speechSynthesis.cancel()}catch(e){} if(audio){audio.pause();audio=null}}
-function playBlob(b){return new Promise(res=>{const u=URL.createObjectURL(b);audio=new Audio(u);audio.onended=audio.onerror=()=>{URL.revokeObjectURL(u);res()};audio.play().catch(()=>res())})}
+const player=new Audio();player.preload='auto';let unlocked=false;
+const SILENT='data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA//tQAAAAAAAAAAAAAAAAAAAAAAAASW5mbwAAAA8AAAACAAABhgC7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7//////////////////////////////////////////////////////////////////8AAAAATGF2YzU4LjEzAAAAAAAAAAAAAAAAJAAAAAAAAAAAAYYoRBqpAAAAAAD/+xDEAAPAAAGkAAAAIAAANIAAAARMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//sQxCmDwAABpAAAACAAADSAAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV';
+function unlock(){if(unlocked)return;unlocked=true;try{player.src=SILENT;const pr=player.play();pr&&pr.catch(()=>{})}catch(e){}try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
+document.addEventListener('pointerdown',unlock,true);document.addEventListener('touchstart',unlock,true);
+const BUNDLE={};
+async function loadBundle(){try{const r=await fetch('audio/manifest.json',{cache:'no-cache'});if(!r.ok)return;const m=await r.json();
+ await Promise.all(Object.entries(m.clips||{}).map(async([k,v])=>{try{const a=await fetch('audio/'+v.file);if(a.ok)BUNDLE[k]={text:v.text,blob:await a.blob()}}catch(e){}}));render()}catch(e){}}
+function bundled(p,l){const b=BUNDLE[p.id+'|'+l];return b&&b.text===(l==='zh'?p.zs:p.es)?b.blob:null}
+function stopAll(){try{speechSynthesis.cancel()}catch(e){} try{player.pause()}catch(e){}}
+function playBlob(b){return new Promise(res=>{const u=URL.createObjectURL(b);player.onended=player.onerror=()=>{URL.revokeObjectURL(u);res()};player.src=u;const pr=player.play();pr&&pr.catch(()=>res());setTimeout(res,20000)})}
 function sysSpeak(text,l){return new Promise(res=>{try{const u=new SpeechSynthesisUtterance(text);u.lang=l==='zh'?'zh-HK':'en-AU';const vs=speechSynthesis.getVoices();const v=vs.find(x=>x.lang&&x.lang.replace('_','-').toLowerCase().startsWith(l==='zh'?'zh-hk':'en-au'))||vs.find(x=>x.lang&&x.lang.toLowerCase().startsWith(l==='zh'?'yue':'en'))||vs.find(x=>x.lang&&x.lang.replace('_','-').toLowerCase().startsWith(l==='zh'?'zh-hk':'en'));if(v)u.voice=v;u.rate=.9;u.onend=u.onerror=()=>res();speechSynthesis.speak(u);setTimeout(res,12000)}catch(e){res()}})}
-async function sayOne(p,l){const b=await getClip(clipKey(p,l));if(b)return playBlob(b);return sysSpeak(l==='zh'?p.zs:p.es,l)}
+async function sayOne(p,l){const c=cfg();const b=(c.voice?await getClip(clipKey(p,l)):null)||bundled(p,l);if(b)return playBlob(b);return sysSpeak(l==='zh'?p.zs:p.es,l)}
 async function say(p,el){stopAll();document.querySelectorAll('.playing').forEach(x=>x.classList.remove('playing'));if(el)el.classList.add('playing');
  const ls=lang==='both'?['zh','en']:[lang];
  for(const l of ls){await sayOne(p,l);if(ls.length>1)await new Promise(r=>setTimeout(r,350))}
  if(el)el.classList.remove('playing')}
 
 // ---------- render ----------
-function btn(p,cls){const mine=saved.has(clipKey(p,'zh'))&&saved.has(clipKey(p,'en'));return `<button class="ph ${cls||''} ${p.cls||''} ${p.u?'urgent':''}" data-id="${esc(p.id)}"><i class="dot ${mine?'mine':''}"></i><b${p.zh.length>4?' class="long"':''}>${esc(p.zh)}</b><span>${esc(p.en)}</span></button>`}
+function btn(p,cls){const has=l=>saved.has(clipKey(p,l))||!!bundled(p,l);const mine=has('zh')&&has('en');return `<button class="ph ${cls||''} ${p.cls||''} ${p.u?'urgent':''}" data-id="${esc(p.id)}"><i class="dot ${mine?'mine':''}"></i><b${p.zh.length>4?' class="long"':''}>${esc(p.zh)}</b><span>${esc(p.en)}</span></button>`}
 function render(){
  document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===lang));
  $('#grid').innerHTML=ITEMS.map(p=>btn(p)).join('');
@@ -204,11 +212,18 @@ $('#test').addEventListener('click',async()=>{saveCfg();msg('Testing…');try{co
 $('#clear').addEventListener('click',async()=>{if($('#clear').dataset.sure!=='1'){$('#clear').dataset.sure='1';$('#clear').textContent='Tap again to delete';setTimeout(()=>{$('#clear').dataset.sure='';$('#clear').textContent='Delete saved sounds'},4000);return}
  await idb('readwrite',s=>s.clear()).catch(()=>{});$('#clear').dataset.sure='';$('#clear').textContent='Delete saved sounds';await refreshSaved();countMsg()});
 
+$('#exp').addEventListener('click',async()=>{const out={clips:{}};let n=0;
+ for(const p of ALL)for(const l of ['zh','en']){const b=await getClip(clipKey(p,l));if(!b)continue;
+  const b64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(b)});
+  out.clips[p.id+'|'+l]={text:l==='zh'?p.zs:p.es,b64};n++}
+ if(!n){msg('No sounds saved yet. Press Make all sounds first.');return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='talkboard-sounds.json';document.body.appendChild(a);a.click();a.remove();
+ msg(n+' sounds exported to talkboard-sounds.json (in your Downloads).')});
 document.documentElement.style.setProperty('--fs',LS.get('fs','1'));
 try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{}}catch(e){}
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-render();refreshSaved();
+render();refreshSaved();loadBundle();
 // keep screen awake where supported
 let wl=null;async function wake(){try{wl=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});wake();
