@@ -72,7 +72,7 @@ body.scanning #scanCatch{display:block}
   <div id="top">
     <div id="title">溝通板 · Talk board</div>
     <div class="lang" id="lang">
-      <button data-l="zh">中</button><button data-l="en">EN</button><button data-l="both">中+EN</button>
+      <button data-l="both">中+EN</button><button data-l="zh">中</button><button data-l="en">EN</button>
     </div>
     <button class="icon" id="scanBtn">掃描 Scan</button>
     <button class="icon" id="gear" title="Hold for 2 seconds">⚙</button>
@@ -119,7 +119,7 @@ const ITEMS=[
 const ALL=ITEMS;
 
 const LS={get(k,d){try{const v=localStorage.getItem('tb_'+k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem('tb_'+k,v)}catch(e){}}};
-let lang=LS.get('lang','zh'),scanning=false,scanIdx=-1,scanTimer=null,audio=null,busy=false;
+let lang=LS.get('lang2','both'),scanning=false,scanIdx=-1,scanTimer=null,audio=null,busy=false;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -164,7 +164,7 @@ const find=id=>ALL.find(p=>p.id===id);
 document.addEventListener('click',e=>{
  if(scanning)return;
  const ph=e.target.closest('.ph[data-id]');if(ph){say(find(ph.dataset.id),ph);return}
- const lb=e.target.closest('#lang button');if(lb){lang=lb.dataset.l;LS.set('lang',lang);render();return}
+ const lb=e.target.closest('#lang button');if(lb){lang=lb.dataset.l;LS.set('lang2',lang);render();return}
 });
 
 // ---------- scanning: highlights tabs then buttons; tap anywhere to choose ----------
