@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>溝通板 Talk board</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#123c3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#f4f1ea;--ink:#16201f;--deep:#123c3a;--card:#ffffff;--line:#d9d3c7;--urgent:#b3261e;--yes:#1d6b3a;--no:#8a1c1c;--hl:#ffcc00;--fs:1}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Noto Sans HK","PingFang HK","Microsoft JhengHei",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+#app{display:grid;grid-template-rows:auto auto 1fr;height:100%;padding:10px;gap:10px}
+#top{display:flex;gap:10px;align-items:center}
+#title{font-size:20px;font-weight:700;color:var(--deep);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lang{display:flex;background:var(--deep);border-radius:14px;padding:4px;gap:4px}
+.lang button{background:transparent;color:#cfe3e0;padding:10px 18px;border-radius:10px;font-size:20px;font-weight:700;min-width:64px}
+.lang button.on{background:#fff;color:var(--deep)}
+.icon{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 14px;font-size:18px;font-weight:700;min-height:52px}
+.icon.on{background:var(--deep);color:#fff;border-color:var(--deep)}
+#tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+#tabs button{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 4px;line-height:1.15;min-height:64px}
+#tabs button b{display:block;font-size:calc(22px*var(--fs))}
+#tabs button span{display:block;font-size:calc(14px*var(--fs));opacity:.75}
+#tabs button.on{background:var(--deep);color:#fff;border-color:var(--deep)}
+#main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.32fr);gap:10px;min-height:0}
+#grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:10px;min-height:0}
+#side{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:10px;min-height:0}
+.ph{background:var(--card);border:3px solid var(--line);border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6px;line-height:1.1;min-height:0;overflow:hidden;position:relative}
+.ph b{font-size:calc(clamp(26px,4.6vw,56px)*var(--fs));font-weight:800}
+.ph span{font-size:calc(clamp(15px,2vw,26px)*var(--fs));margin-top:6px;opacity:.8}
+.ph.urgent{border-color:var(--urgent);background:#fdecea}
+.ph.urgent b{color:var(--urgent)}
+.ph.yes{background:var(--yes);border-color:var(--yes);color:#fff}
+.ph.no{background:var(--no);border-color:var(--no);color:#fff}
+.ph.nurse{background:var(--urgent);border-color:var(--urgent);color:#fff}
+.ph.yes span,.ph.no span,.ph.nurse span{opacity:.95}
+.ph.playing{outline:6px solid var(--deep);outline-offset:-3px}
+.ph .dot{position:absolute;top:8px;right:10px;width:10px;height:10px;border-radius:50%;background:#c9c2b4}
+.ph .dot.mine{background:#2e9e6b}
+.ph.empty{visibility:hidden}
+.scan-hl{outline:8px solid var(--hl)!important;outline-offset:-4px;box-shadow:0 0 0 6px rgba(255,204,0,.35)}
+#scanCatch{position:fixed;inset:0;z-index:5;display:none}
+body.scanning #scanCatch{display:block}
+#set{position:fixed;inset:0;background:rgba(10,20,20,.55);z-index:10;display:none;align-items:center;justify-content:center;padding:16px}
+#set.open{display:flex}
+#panel{background:#fff;border-radius:18px;max-width:640px;width:100%;max-height:100%;overflow:auto;padding:20px 22px;user-select:text;-webkit-user-select:text}
+#panel h2{margin:0 0 4px;font-size:22px;color:var(--deep)}
+#panel h3{margin:18px 0 6px;font-size:17px}
+#panel p{margin:4px 0 10px;font-size:15px;line-height:1.45}
+#panel label{display:block;font-size:14px;font-weight:700;margin:10px 0 4px}
+#panel input,#panel select{width:100%;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;user-select:text;-webkit-user-select:text}
+#panel .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+#panel .row button{background:var(--deep);color:#fff;padding:12px 16px;border-radius:12px;font-size:16px;font-weight:700}
+#panel .row button.ghost{background:#eee;color:var(--ink)}
+#prog{height:10px;background:#eee;border-radius:6px;overflow:hidden;margin-top:10px}
+#prog i{display:block;height:100%;width:0;background:#2e9e6b}
+#msg{font-size:14px;margin-top:8px;white-space:pre-wrap}
+#holdHint{font-size:12px;opacity:.6;white-space:nowrap}
+@media (max-width:760px){#tabs{grid-template-columns:repeat(3,minmax(0,1fr))}#main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}#side{grid-template-rows:none;grid-template-columns:repeat(3,minmax(0,1fr));height:110px}#grid{grid-template-columns:repeat(2,minmax(0,1fr))}#title{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <div id="title">溝通板 · Talk board</div>
+    <div class="lang" id="lang">
+      <button data-l="zh">中</button><button data-l="en">EN</button><button data-l="both">中+EN</button>
+    </div>
+    <button class="icon" id="scanBtn">掃描 Scan</button>
+    <button class="icon" id="gear" title="Hold for 2 seconds">⚙</button>
+  </div>
+  <div id="tabs"></div>
+  <div id="main">
+    <div id="grid"></div>
+    <div id="side"></div>
+  </div>
+</div>
+<div id="scanCatch"></div>
+
+<div id="set"><div id="panel">
+  <h2>Family settings 家人設定</h2>
+  <p>His voice: create a restricted API key in ElevenLabs (Text to Speech permission only, with a monthly limit), paste it and his Voice ID here, then press <b>Make all sounds</b> while on good Wi-Fi. After that the board works offline.</p>
+  <label for="k">ElevenLabs API key</label><input id="k" type="password" autocomplete="off" placeholder="sk_...">
+  <label for="v">Voice ID</label><input id="v" autocomplete="off" placeholder="e.g. 21m00Tcm4TlvDq8ikWAM">
+  <label for="m">Model</label>
+  <select id="m"><option value="eleven_v4">Eleven v4 (best for Cantonese)</option><option value="eleven_v4_turbo">Eleven v4 Turbo</option><option value="eleven_v3">Eleven v3</option></select>
+  <div class="row"><button id="gen">Make all sounds 製作全部聲音</button><button class="ghost" id="test">Test one</button><button class="ghost" id="clear">Delete saved sounds</button></div>
+  <div id="prog"><i></i></div>
+  <div id="msg"></div>
+  <h3>Display 顯示</h3>
+  <label for="fs">Text size</label>
+  <select id="fs"><option value="0.85">Smaller</option><option value="1">Normal</option><option value="1.15">Larger</option><option value="1.3">Largest</option></select>
+  <label for="sp">Scan speed (seconds per button)</label>
+  <select id="sp"><option>1</option><option>1.5</option><option>2</option><option>2.5</option><option>3</option><option>4</option></select>
+  <p style="margin-top:12px">Green dot on a button = his voice saved. Grey = phone's built-in voice for now.</p>
+  <div class="row"><button id="close">Done 完成</button></div>
+</div></div>
+
+<script>
+{
+const SIDE=[
+ {id:'yes',cls:'yes',zh:'係',en:'Yes',zs:'係',es:'Yes'},
+ {id:'no',cls:'no',zh:'唔係',en:'No',zs:'唔係',es:'No'},
+ {id:'nurse',cls:'nurse',zh:'叫護士',en:'Nurse',zs:'唔該叫護士',es:'Please call the nurse'}
+];
+const TABS=[
+ {zh:'基本',en:'Basics',items:[
+  {id:'wait',zh:'等一等',en:'Wait',zs:'等一等',es:'Please wait a moment'},
+  {id:'dunno',zh:'唔知',en:"Don't know",zs:'唔知',es:"I don't know"},
+  {id:'again',zh:'再講多次',en:'Say again',zs:'唔該再講多次',es:'Please say that again'},
+  {id:'please',zh:'唔該',en:'Please',zs:'唔該',es:'Please'},
+  {id:'thanks',zh:'多謝',en:'Thank you',zs:'多謝你',es:'Thank you'},
+  {id:'time',zh:'我想講嘢',en:'I want to say',zs:'我想講嘢,畀啲時間我',es:'I want to say something, please give me time'},
+  {id:'ok',zh:'我冇事',en:"I'm OK",zs:'我冇事',es:"I'm OK"},
+  {id:'doctor',zh:'醫生',en:'Doctor',zs:'我想見醫生',es:"I'd like to see the doctor"},
+  {id:'unwell',zh:'唔舒服',en:'Unwell',zs:'我唔舒服',es:"I don't feel well"}]},
+ {zh:'呼吸',en:'Breathing',items:[
+  {id:'sob',zh:'透唔到氣',en:'Breathless',zs:'我透唔到氣',es:"I'm short of breath",u:1},
+  {id:'suction',zh:'抽痰',en:'Suction',zs:'唔該幫我抽下口水同痰',es:'Please suction me',u:1},
+  {id:'choke',zh:'哽親',en:'Choking',zs:'我哽親',es:"I'm choking",u:1},
+  {id:'maskon',zh:'戴面罩',en:'Mask on',zs:'幫我戴返個面罩',es:'Please put my mask back on'},
+  {id:'maskleak',zh:'面罩漏氣',en:'Mask leaking',zs:'個面罩太緊或者漏氣',es:'My mask is too tight or leaking'},
+  {id:'maskoff',zh:'除面罩',en:'Mask off',zs:'我想除咗個面罩一陣',es:"I'd like the mask off for a while"}]},
+ {zh:'舒服',en:'Comfort',items:[
+  {id:'pain',zh:'痛',en:'Pain',zs:'我痛',es:"I'm in pain",u:1},
+  {id:'turn',zh:'轉身',en:'Turn me',zs:'唔該幫我轉身',es:'Please reposition me'},
+  {id:'situp',zh:'坐高啲',en:'Sit me up',zs:'扶我坐高啲',es:'Please sit me up'},
+  {id:'lower',zh:'放低啲',en:'Lower me',zs:'放低我啲',es:'Please lower me down'},
+  {id:'toilet',zh:'廁所',en:'Toilet',zs:'我想去廁所',es:'I need the toilet'},
+  {id:'drymouth',zh:'口乾',en:'Dry mouth',zs:'我口乾',es:'My mouth is dry'},
+  {id:'hot',zh:'熱',en:'Hot',zs:'我好熱',es:"I'm hot"},
+  {id:'cold',zh:'凍',en:'Cold',zs:'我好凍',es:"I'm cold"},
+  {id:'itch',zh:'痕',en:'Itchy',zs:'好痕,幫我抓下',es:"I'm itchy, please scratch for me"}]},
+ {zh:'感受',en:'Feelings',items:[
+  {id:'tired',zh:'好攰',en:'Tired',zs:'我好攰,想休息',es:"I'm tired, I'd like to rest"},
+  {id:'scared',zh:'好驚',en:'Scared',zs:'我好驚',es:"I'm scared"},
+  {id:'quiet',zh:'靜一靜',en:'Quiet please',zs:'我想靜一靜',es:"I'd like some quiet"},
+  {id:'stay',zh:'陪下我',en:'Stay with me',zs:'陪下我',es:'Please stay with me'},
+  {id:'home',zh:'返屋企',en:'Go home',zs:'我想返屋企',es:'I want to go home'},
+  {id:'sleep',zh:'瞓唔着',en:"Can't sleep",zs:'我瞓唔着',es:"I can't sleep"},
+  {id:'lightoff',zh:'熄燈',en:'Lights off',zs:'唔該熄燈',es:'Lights off please'},
+  {id:'lighton',zh:'開燈',en:'Lights on',zs:'唔該開燈',es:'Lights on please'}]},
+ {zh:'家人',en:'Family',items:[
+  {id:'love',zh:'愛你哋',en:'Love you',zs:'我好愛你哋',es:'I love you all'},
+  {id:'thankyou2',zh:'多謝你哋',en:'Thank you all',zs:'多謝你哋',es:'Thank you all'},
+  {id:'sorry',zh:'對唔住',en:'Sorry',zs:'對唔住',es:"I'm sorry"},
+  {id:'miss',zh:'掛住你',en:'Miss you',zs:'我好掛住你',es:'I miss you'},
+  {id:'rest',zh:'返去休息',en:'Go and rest',zs:'你哋返去休息啦',es:'Go home and rest'},
+  {id:'family',zh:'叫屋企人',en:'Call family',zs:'叫屋企人嚟',es:'Please call my family'},
+  {id:'visit',zh:'多謝探我',en:'Thanks for visiting',zs:'多謝大家今日嚟探我',es:'Thank you all for visiting me today'}]},
+ {zh:'信仰',en:'Faith',items:[
+  {id:'pray',zh:'祈禱',en:'Pray',zs:'我哋一齊祈禱',es:"Let's pray together"},
+  {id:'bible',zh:'讀聖經',en:'Read Bible',zs:'讀聖經畀我聽',es:'Please read the Bible to me'},
+  {id:'hymn',zh:'唱詩歌',en:'Sing a hymn',zs:'唱首詩歌畀我聽',es:'Please sing me a hymn'},
+  {id:'bless',zh:'願主賜福',en:'God bless you',zs:'願主賜福畀你',es:'May the Lord bless you'},
+  {id:'praise',zh:'感謝主',en:'Thank the Lord',zs:'感謝主',es:'Thank the Lord'},
+  {id:'peace',zh:'心裏平安',en:'I have peace',zs:'我心裏好平安',es:'I have peace in my heart'},
+  {id:'amen',zh:'阿們',en:'Amen',zs:'阿們',es:'Amen'}]}
+];
+const ALL=[...SIDE,...TABS.flatMap(t=>t.items)];
+
+const LS={get(k,d){try{const v=localStorage.getItem('tb_'+k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem('tb_'+k,v)}catch(e){}}};
+let lang=LS.get('lang','zh'),tab=+LS.get('tab',0),scanning=false,scanIdx=-1,scanTimer=null,audio=null,busy=false;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- IndexedDB for saved voice clips ----------
+let dbp=null;
+function db(){if(dbp)return dbp;dbp=new Promise((res,rej)=>{try{const r=indexedDB.open('talkboard',1);r.onupgradeneeded=()=>r.result.createObjectStore('clips');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});return dbp}
+async function idb(mode,fn){const d=await db();return new Promise((res,rej)=>{const t=d.transaction('clips',mode);const s=t.objectStore('clips');const r=fn(s);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)})}
+const getClip=k=>idb('readonly',s=>s.get(k)).catch(()=>null);
+const putClip=(k,b)=>idb('readwrite',s=>s.put(b,k));
+const allKeys=()=>idb('readonly',s=>s.getAllKeys()).catch(()=>[]);
+const cfg=()=>({key:LS.get('key',''),voice:LS.get('voice',''),model:LS.get('model','eleven_v4')});
+const clipKey=(p,l)=>{const c=cfg();return [c.voice,c.model,l,l==='zh'?p.zs:p.es].join('|')};
+let saved=new Set();
+async function refreshSaved(){saved=new Set(await allKeys());render()}
+
+// ---------- speaking ----------
+function stopAll(){try{speechSynthesis.cancel()}catch(e){} if(audio){audio.pause();audio=null}}
+function playBlob(b){return new Promise(res=>{const u=URL.createObjectURL(b);audio=new Audio(u);audio.onended=audio.onerror=()=>{URL.revokeObjectURL(u);res()};audio.play().catch(()=>res())})}
+function sysSpeak(text,l){return new Promise(res=>{try{const u=new SpeechSynthesisUtterance(text);u.lang=l==='zh'?'zh-HK':'en-AU';const vs=speechSynthesis.getVoices();const v=vs.find(x=>x.lang&&x.lang.replace('_','-').toLowerCase().startsWith(l==='zh'?'zh-hk':'en-au'))||vs.find(x=>x.lang&&x.lang.toLowerCase().startsWith(l==='zh'?'yue':'en'))||vs.find(x=>x.lang&&x.lang.replace('_','-').toLowerCase().startsWith(l==='zh'?'zh-hk':'en'));if(v)u.voice=v;u.rate=.9;u.onend=u.onerror=()=>res();speechSynthesis.speak(u);setTimeout(res,12000)}catch(e){res()}})}
+async function sayOne(p,l){const b=await getClip(clipKey(p,l));if(b)return playBlob(b);return sysSpeak(l==='zh'?p.zs:p.es,l)}
+async function say(p,el){stopAll();document.querySelectorAll('.playing').forEach(x=>x.classList.remove('playing'));if(el)el.classList.add('playing');
+ const ls=lang==='both'?['zh','en']:[lang];
+ for(const l of ls){await sayOne(p,l);if(ls.length>1)await new Promise(r=>setTimeout(r,350))}
+ if(el)el.classList.remove('playing')}
+
+// ---------- render ----------
+function btn(p,cls){const mine=saved.has(clipKey(p,'zh'))&&saved.has(clipKey(p,'en'));return `<button class="ph ${cls||''} ${p.cls||''} ${p.u?'urgent':''}" data-id="${esc(p.id)}"><i class="dot ${mine?'mine':''}"></i><b>${esc(p.zh)}</b><span>${esc(p.en)}</span></button>`}
+function render(){
+ document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===lang));
+ $('#tabs').innerHTML=TABS.map((t,i)=>`<button class="${i===tab?'on':''}" data-t="${i}"><b>${esc(t.zh)}</b><span>${esc(t.en)}</span></button>`).join('');
+ const items=TABS[tab].items.slice(0,9);
+ $('#grid').innerHTML=items.map(p=>btn(p)).join('')+Array(Math.max(0,9-items.length)).fill('<div class="ph empty"></div>').join('');
+ $('#side').innerHTML=SIDE.map(p=>btn(p)).join('');
+ $('#scanBtn').classList.toggle('on',scanning);
+}
+const find=id=>ALL.find(p=>p.id===id);
+document.addEventListener('click',e=>{
+ if(scanning)return;
+ const ph=e.target.closest('.ph[data-id]');if(ph){say(find(ph.dataset.id),ph);return}
+ const t=e.target.closest('#tabs button');if(t){tab=+t.dataset.t;LS.set('tab',tab);render();return}
+ const lb=e.target.closest('#lang button');if(lb){lang=lb.dataset.l;LS.set('lang',lang);render();return}
+});
+
+// ---------- scanning: highlights tabs then buttons; tap anywhere to choose ----------
+function scanItems(){return [...document.querySelectorAll('#side .ph'),...document.querySelectorAll('#grid .ph[data-id]'),...document.querySelectorAll('#tabs button')]}
+function scanStep(){const it=scanItems();document.querySelectorAll('.scan-hl').forEach(x=>x.classList.remove('scan-hl'));scanIdx=(scanIdx+1)%it.length;it[scanIdx].classList.add('scan-hl')}
+function startScan(){scanning=true;document.body.classList.add('scanning');render();scanIdx=-1;scanStep();clearInterval(scanTimer);scanTimer=setInterval(scanStep,+LS.get('speed','2')*1000)}
+function stopScan(){scanning=false;document.body.classList.remove('scanning');clearInterval(scanTimer);document.querySelectorAll('.scan-hl').forEach(x=>x.classList.remove('scan-hl'));render()}
+$('#scanBtn').addEventListener('click',e=>{e.stopPropagation();scanning?stopScan():startScan()});
+let lastPick=0;
+$('#scanCatch').addEventListener('pointerdown',async e=>{e.preventDefault();const now=Date.now();if(now-lastPick<700)return;lastPick=now;
+ // tap in top-right corner (scan button area) stops scanning
+ const r=$('#scanBtn').getBoundingClientRect();if(e.clientX>=r.left-10&&e.clientY<=r.bottom+10&&e.clientX<=r.right+10){stopScan();return}
+ const it=scanItems()[scanIdx];if(!it)return;clearInterval(scanTimer);
+ if(it.dataset.t!==undefined){tab=+it.dataset.t;LS.set('tab',tab);render();scanIdx=-1;scanStep()}
+ else{const el=document.querySelector(`.ph[data-id="${it.dataset.id}"]`);el&&el.classList.add('scan-hl');await say(find(it.dataset.id),el);scanIdx=-1;scanStep()}
+ scanTimer=setInterval(scanStep,+LS.get('speed','2')*1000)});
+
+// ---------- settings (hold gear 2 s so it can't open by accident) ----------
+let holdT=null;const gear=$('#gear');
+const openSet=()=>{const c=cfg();$('#k').value=c.key;$('#v').value=c.voice;$('#m').value=c.model;$('#fs').value=LS.get('fs','1');$('#sp').value=LS.get('speed','2');$('#set').classList.add('open');countMsg()};
+gear.addEventListener('pointerdown',()=>{gear.textContent='…';holdT=setTimeout(()=>{gear.textContent='⚙';openSet()},2000)});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>gear.addEventListener(ev,()=>{clearTimeout(holdT);gear.textContent='⚙'}));
+function saveCfg(){LS.set('key',$('#k').value.trim());LS.set('voice',$('#v').value.trim());LS.set('model',$('#m').value)}
+['#k','#v','#m'].forEach(s=>$(s).addEventListener('change',()=>{saveCfg();refreshSaved().then(countMsg)}));
+$('#fs').addEventListener('change',()=>{LS.set('fs',$('#fs').value);document.documentElement.style.setProperty('--fs',$('#fs').value)});
+$('#sp').addEventListener('change',()=>LS.set('speed',$('#sp').value));
+$('#close').addEventListener('click',()=>{saveCfg();$('#set').classList.remove('open');refreshSaved();if(scanning)startScan()});
+const msg=t=>$('#msg').textContent=t;
+function countMsg(){const n=ALL.length*2;const have=ALL.reduce((a,p)=>a+saved.has(clipKey(p,'zh'))+saved.has(clipKey(p,'en')),0);msg(`${have} of ${n} sounds saved in his voice.`);$('#prog i').style.width=(have/n*100)+'%'}
+
+async function tts(text,l){const c=cfg();if(!c.key||!c.voice)throw new Error('Add the API key and Voice ID first.');
+ const url=`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(c.voice)}?output_format=mp3_44100_128`;
+ const body={text,model_id:c.model};
+ const tryIt=async b=>{const r=await fetch(url,{method:'POST',headers:{'xi-api-key':c.key,'Content-Type':'application/json',Accept:'audio/mpeg'},body:JSON.stringify(b)});if(!r.ok){let t='';try{t=await r.text()}catch(e){}const err=new Error(`ElevenLabs error ${r.status}: ${t.slice(0,200)}`);err.status=r.status;throw err}return r.blob()};
+ try{return await tryIt({...body,language_code:l==='zh'?'yue':'en'})}
+ catch(e){if(e.status===400||e.status===422)return tryIt(body);throw e}}
+
+$('#gen').addEventListener('click',async()=>{if(busy)return;saveCfg();busy=true;
+ const jobs=[];for(const p of ALL)for(const l of ['zh','en'])if(!saved.has(clipKey(p,l)))jobs.push([p,l]);
+ let done=0,fail=0,lastErr='';const total=jobs.length;
+ if(!total){msg('All sounds are already saved.');busy=false;return}
+ for(const [p,l] of jobs){try{const b=await tts(l==='zh'?p.zs:p.es,l);await putClip(clipKey(p,l),b);saved.add(clipKey(p,l))}catch(e){fail++;lastErr=e.message;if(/401|403|key|Voice ID/.test(e.message))break}
+  done++;$('#prog i').style.width=(done/total*100)+'%';msg(`Making sounds… ${done} of ${total}${fail?` (${fail} failed)`:''}`)}
+ busy=false;await refreshSaved();countMsg();if(fail)msg($('#msg').textContent+`\n${fail} failed. Last error: ${lastErr}\nCheck Wi-Fi, the key and the Voice ID, then press Make all sounds again — it only redoes the missing ones.`)});
+$('#test').addEventListener('click',async()=>{saveCfg();msg('Testing…');try{const p=find('visit');const b=await tts(p.zs,'zh');await putClip(clipKey(p,'zh'),b);saved.add(clipKey(p,'zh'));msg('Working. Playing test sentence.');playBlob(b)}catch(e){msg(e.message)}});
+$('#clear').addEventListener('click',async()=>{if($('#clear').dataset.sure!=='1'){$('#clear').dataset.sure='1';$('#clear').textContent='Tap again to delete';setTimeout(()=>{$('#clear').dataset.sure='';$('#clear').textContent='Delete saved sounds'},4000);return}
+ await idb('readwrite',s=>s.clear()).catch(()=>{});$('#clear').dataset.sure='';$('#clear').textContent='Delete saved sounds';await refreshSaved();countMsg()});
+
+document.documentElement.style.setProperty('--fs',LS.get('fs','1'));
+try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{}}catch(e){}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+render();refreshSaved();
+// keep screen awake where supported
+let wl=null;async function wake(){try{wl=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});wake();
+}
+</script>
+</body>
+</html>
