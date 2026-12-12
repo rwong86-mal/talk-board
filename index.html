@@ -200,7 +200,7 @@ $('#gen').addEventListener('click',async()=>{if(busy)return;saveCfg();busy=true;
  for(const [p,l] of jobs){try{const b=await tts(l==='zh'?p.zs:p.es,l);await putClip(clipKey(p,l),b);saved.add(clipKey(p,l))}catch(e){fail++;lastErr=e.message;if(/401|403|key|Voice ID/.test(e.message))break}
   done++;$('#prog i').style.width=(done/total*100)+'%';msg(`Making sounds… ${done} of ${total}${fail?` (${fail} failed)`:''}`)}
  busy=false;await refreshSaved();countMsg();if(fail)msg($('#msg').textContent+`\n${fail} failed. Last error: ${lastErr}\nCheck Wi-Fi, the key and the Voice ID, then press Make all sounds again — it only redoes the missing ones.`)});
-$('#test').addEventListener('click',async()=>{saveCfg();msg('Testing…');try{const p=find('visit');const b=await tts(p.zs,'zh');await putClip(clipKey(p,'zh'),b);saved.add(clipKey(p,'zh'));msg('Working. Playing test sentence.');playBlob(b)}catch(e){msg(e.message)}});
+$('#test').addEventListener('click',async()=>{saveCfg();msg('Testing…');try{const b=await tts('多謝大家今日嚟探我。','zh');msg('Working. Playing test sentence. Now press Make all sounds.');playBlob(b)}catch(e){msg(e.message)}});
 $('#clear').addEventListener('click',async()=>{if($('#clear').dataset.sure!=='1'){$('#clear').dataset.sure='1';$('#clear').textContent='Tap again to delete';setTimeout(()=>{$('#clear').dataset.sure='';$('#clear').textContent='Delete saved sounds'},4000);return}
  await idb('readwrite',s=>s.clear()).catch(()=>{});$('#clear').dataset.sure='';$('#clear').textContent='Delete saved sounds';await refreshSaved();countMsg()});
 
