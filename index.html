@@ -62,6 +62,7 @@ body.scanning #scanCatch{display:block}
 #prog{height:10px;background:#eee;border-radius:6px;overflow:hidden;margin-top:10px}
 #prog i{display:block;height:100%;width:0;background:#2e9e6b}
 #msg{font-size:14px;margin-top:8px;white-space:pre-wrap}
+#rows{display:grid;gap:6px}.rw{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;border-top:1px solid #eee;padding-top:6px}.rw div{font-size:15px}.rw div small{display:block;opacity:.7}.rw .pair{display:flex;gap:4px}.rw .pair button{background:#eef3f2;border-radius:10px;padding:10px 12px;font-size:15px;font-weight:700;min-width:44px}.rw .pair button.redo{background:#fff3e0}
 #holdHint{font-size:12px;opacity:.6;white-space:nowrap}
 @media (orientation:portrait){#grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}}@media (max-width:700px){#title{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -91,6 +92,9 @@ body.scanning #scanCatch{display:block}
   <div class="row"><button id="gen">Make all sounds 製作全部聲音</button><button class="ghost" id="test">Test one</button><button class="ghost" id="clear">Delete saved sounds</button><button class="ghost" id="exp">Export sounds</button></div>
   <div id="prog"><i></i></div>
   <div id="msg"></div>
+  <h3>Check each sound 逐個檢查</h3>
+  <p>Play each one. If a clip is in the wrong language or sounds wrong, tap ↻ to remake it, then play it again. When all are right, tap <b>Export sounds</b> and send the file.</p>
+  <div id="rows"></div>
   <h3>Display 顯示</h3>
   <label for="fs">Text size</label>
   <select id="fs"><option value="0.85">Smaller</option><option value="1">Normal</option><option value="1.15">Larger</option><option value="1.3">Largest</option></select>
@@ -183,7 +187,7 @@ $('#scanCatch').addEventListener('pointerdown',async e=>{e.preventDefault();cons
 
 // ---------- settings (hold gear 2 s so it can't open by accident) ----------
 let holdT=null;const gear=$('#gear');
-const openSet=()=>{const c=cfg();$('#k').value=c.key;$('#v').value=c.voice;$('#m').value=c.model;$('#fs').value=LS.get('fs','1');$('#sp').value=LS.get('speed','2');$('#set').classList.add('open');countMsg()};
+const openSet=()=>{const c=cfg();$('#k').value=c.key;$('#v').value=c.voice;$('#m').value=c.model;$('#fs').value=LS.get('fs','1');$('#sp').value=LS.get('speed','2');$('#set').classList.add('open');rows();countMsg()};
 gear.addEventListener('pointerdown',()=>{gear.textContent='…';holdT=setTimeout(()=>{gear.textContent='⚙';openSet()},2000)});
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>gear.addEventListener(ev,()=>{clearTimeout(holdT);gear.textContent='⚙'}));
 function saveCfg(){LS.set('key',$('#k').value.trim());LS.set('voice',$('#v').value.trim());LS.set('model',$('#m').value)}
@@ -192,7 +196,13 @@ $('#fs').addEventListener('change',()=>{LS.set('fs',$('#fs').value);document.doc
 $('#sp').addEventListener('change',()=>LS.set('speed',$('#sp').value));
 $('#close').addEventListener('click',()=>{saveCfg();$('#set').classList.remove('open');refreshSaved();if(scanning)startScan()});
 const msg=t=>$('#msg').textContent=t;
-function countMsg(){const n=ALL.length*2;const have=ALL.reduce((a,p)=>a+saved.has(clipKey(p,'zh'))+saved.has(clipKey(p,'en')),0);msg(`${have} of ${n} sounds saved in his voice.`);$('#prog i').style.width=(have/n*100)+'%'}
+function rows(){$('#rows').innerHTML=ALL.map(p=>`<div class="rw"><div>${esc(p.zh)}<small>${esc(p.en)}</small></div><div class="pair"><button data-pl="${esc(p.id)}|zh">▶ 中</button><button class="redo" data-rd="${esc(p.id)}|zh">↻</button></div><div class="pair"><button data-pl="${esc(p.id)}|en">▶ EN</button><button class="redo" data-rd="${esc(p.id)}|en">↻</button></div></div>`).join('')}
+$('#rows').addEventListener('click',async e=>{const pl=e.target.closest('[data-pl]'),rd=e.target.closest('[data-rd]');
+ if(pl){const[id,l]=pl.dataset.pl.split('|');stopAll();await sayOne(find(id),l);return}
+ if(rd){const[id,l]=rd.dataset.rd.split('|');const p=find(id);rd.textContent='…';
+  try{const b=await tts(l==='zh'?p.zs:p.es,l);await putClip(clipKey(p,l),b);saved.add(clipKey(p,l));rd.textContent='↻';msg('Remade: '+p.zh+' ('+(l==='zh'?'中':'EN')+'). Playing it now.');stopAll();playBlob(b)}
+  catch(err){rd.textContent='↻';msg(err.message)}}});
+function countMsg(){const n=ALL.length*2;const h=(p,l)=>saved.has(clipKey(p,l))||!!bundled(p,l);const have=ALL.reduce((a,p)=>a+h(p,'zh')+h(p,'en'),0);msg(`${have} of ${n} sounds saved in his voice.`);$('#prog i').style.width=(have/n*100)+'%'}
 
 async function tts(text,l){const c=cfg();if(!c.key||!c.voice)throw new Error('Add the API key and Voice ID first.');
  const url=`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(c.voice)}?output_format=mp3_44100_128`;
