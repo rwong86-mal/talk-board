@@ -72,14 +72,6 @@
    "file": "change_en.mp3",
    "text": "Please change my pad"
   },
-  "family|zh": {
-   "file": "family_zh.mp3",
-   "text": "唔該幫我打電話畀屋企人"
-  },
-  "family|en": {
-   "file": "family_en.mp3",
-   "text": "Please call my family"
-  },
   "nurse|zh": {
    "file": "nurse_zh.mp3",
    "text": "唔該叫護士"
